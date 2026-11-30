@@ -19,3 +19,4 @@ jupyterlab>=4.1,<5
 jupyterlab-lsp
 # The Python "brain" that jupyterlab-lsp asks for suggestions
 python-lsp-server[all]
+

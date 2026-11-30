@@ -1,0 +1,112 @@
+[
+  {
+    "experiment": "sensors_only",
+    "model": "logistic_regression",
+    "cv_pr_auc": 0.6120884552936591,
+    "best_params": {
+      "C": 1.0
+    },
+    "precision": 1.0,
+    "recall": 0.4072099517644072,
+    "f1": 0.5787479704131336,
+    "pr_auc": 0.6151680821669373,
+    "roc_auc": 0.7244332935494293,
+    "true_pos": 1604,
+    "false_pos": 0,
+    "false_neg": 2335,
+    "true_neg": 16061
+  },
+  {
+    "experiment": "sensors_only",
+    "model": "random_forest",
+    "cv_pr_auc": 0.6139051629741038,
+    "best_params": {
+      "max_depth": 10,
+      "min_samples_leaf": 20,
+      "n_estimators": 200
+    },
+    "precision": 0.942542077771329,
+    "recall": 0.4122873825844123,
+    "f1": 0.5736488873189686,
+    "pr_auc": 0.6183328603624494,
+    "roc_auc": 0.7293031585802155,
+    "true_pos": 1624,
+    "false_pos": 99,
+    "false_neg": 2315,
+    "true_neg": 15962
+  },
+  {
+    "experiment": "sensors_only",
+    "model": "gradient_boosting",
+    "cv_pr_auc": 0.6121837289269912,
+    "best_params": {
+      "learning_rate": 0.05,
+      "max_depth": 5,
+      "max_iter": 200
+    },
+    "precision": 0.9877149877149877,
+    "recall": 0.4082254379284082,
+    "f1": 0.5776899586851086,
+    "pr_auc": 0.6141313781742375,
+    "roc_auc": 0.7254927697824549,
+    "true_pos": 1608,
+    "false_pos": 20,
+    "false_neg": 2331,
+    "true_neg": 16041
+  },
+  {
+    "experiment": "with_remaining_life",
+    "model": "logistic_regression",
+    "cv_pr_auc": 0.6809917133014585,
+    "best_params": {
+      "C": 0.1
+    },
+    "precision": 0.7683366733466934,
+    "recall": 0.48667174409748665,
+    "f1": 0.5958967982592478,
+    "pr_auc": 0.6837375008466,
+    "roc_auc": 0.770931555230401,
+    "true_pos": 1917,
+    "false_pos": 578,
+    "false_neg": 2022,
+    "true_neg": 15483
+  },
+  {
+    "experiment": "with_remaining_life",
+    "model": "random_forest",
+    "cv_pr_auc": 0.6999301452497338,
+    "best_params": {
+      "max_depth": 10,
+      "min_samples_leaf": 20,
+      "n_estimators": 200
+    },
+    "precision": 0.9339622641509434,
+    "recall": 0.5529322162985529,
+    "f1": 0.6946260564503269,
+    "pr_auc": 0.7021535830819734,
+    "roc_auc": 0.773035578260522,
+    "true_pos": 2178,
+    "false_pos": 154,
+    "false_neg": 1761,
+    "true_neg": 15907
+  },
+  {
+    "experiment": "with_remaining_life",
+    "model": "gradient_boosting",
+    "cv_pr_auc": 0.6995452860726564,
+    "best_params": {
+      "learning_rate": 0.05,
+      "max_depth": 5,
+      "max_iter": 200
+    },
+    "precision": 0.9335334476843911,
+    "recall": 0.5526783447575527,
+    "f1": 0.6943071280497528,
+    "pr_auc": 0.7027671525228631,
+    "roc_auc": 0.7771545456164923,
+    "true_pos": 2177,
+    "false_pos": 155,
+    "false_neg": 1762,
+    "true_neg": 15906
+  }
+]

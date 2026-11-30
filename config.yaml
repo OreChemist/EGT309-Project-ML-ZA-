@@ -1,0 +1,70 @@
+# config.yaml - every setting the pipeline uses lives here, so we change numbers
+# here instead of editing the Python code. Paths are relative to the repo root.
+
+# ---------------------------------------------------------------- data
+data:
+  csv_path: data/proj_machine_readings.csv   # the original CSV file
+  db_path: data/machines.db                  # SQLite database the pipeline creates from the CSV
+  table_name: readings                       # name of the table inside the database
+
+# ---------------------------------------------------------------- target
+target: maintenance_required                 # the column we want the model to predict
+
+# ---------------------------------------------------------------- split
+split:
+  test_size: 0.2                             # 20% of rows are kept aside to test the final model
+  random_seed: 67                            # same seed as the EDA notebook, so results repeat
+
+# ---------------------------------------------------------------- features
+features:
+  temp_threshold: 90                         # EDA: anomaly rule fires when temperature is above this
+  vibration_threshold: 80                    # EDA: anomaly rule fires when vibration size is above this
+  # Inputs used in every experiment. Humidity, pressure and energy_consumption are left out
+  # because the EDA showed they behave like random noise (mutual information ~ 0).
+  # To test that claim, add them back to this list and re-run.
+  numeric_features:
+    - temperature                            # filled with the training median when missing
+    - vibration_abs                          # |vibration| (negatives were random sign errors)
+    - temp_missing                           # 1 if temperature was missing
+    - temp_over_90                           # 1 if temperature is above temp_threshold
+    - vib_abs_over_80                        # 1 if vibration size is above vibration_threshold
+  # Derived columns that would leak the answer. They are NEVER used as inputs.
+  leaky_columns:
+    - machine_status
+    - failure_type
+    - anomaly_flag
+    - downtime_risk
+
+# ---------------------------------------------------------------- experiments
+# Each experiment trains and compares all models. The first one is the main result
+# and its best model is the one saved to saved_model/.
+experiments:
+  - name: sensors_only                       # main run: only the five sensor-based inputs
+    include_remaining_life: false
+  - name: with_remaining_life                # second run: adds predicted_remaining_life
+    include_remaining_life: true             # (it is a prediction from another system, so we report both)
+
+# ---------------------------------------------------------------- tuning
+tuning:
+  cv_folds: 3                                # cross-validation folds used while tuning
+  scoring: average_precision                 # PR-AUC: suited to the 20% positive class
+  n_jobs: -1                                 # use all CPU cores
+
+# ---------------------------------------------------------------- models
+# Each model has a grid of settings to try; the best combination is kept.
+models:
+  logistic_regression:                       # simple linear baseline
+    C: [0.1, 1.0, 10.0]                      # regularisation strength (smaller = simpler model)
+  random_forest:                             # many decision trees voting together
+    n_estimators: [100, 200]                 # number of trees
+    max_depth: [6, 10]                       # how deep each tree may grow
+    min_samples_leaf: [20]                   # smallest group a leaf may hold (stops overfitting)
+  gradient_boosting:                         # trees built one after another, each fixing the last
+    learning_rate: [0.05, 0.1]               # size of each correction step
+    max_iter: [100, 200]                     # number of boosting rounds
+    max_depth: [3, 5]                        # depth of each tree
+
+# ---------------------------------------------------------------- outputs
+output:
+  model_dir: saved_model                     # folder where the trained model and results are saved
+  model_file: best_model.joblib              # file name of the saved best model

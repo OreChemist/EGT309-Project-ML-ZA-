@@ -3,3 +3,5 @@ __pycache__/
 .ipynb_checkpoints/
 .Trash-0/
 .virtual_documents/
+
+data/machines.db

@@ -5,8 +5,10 @@ matplotlib
 seaborn
 # Statistical tests used in the EDA (chi-square, Mann-Whitney)
 scipy
-# Machine learning tools (mutual information in the EDA, and the models later)
+# Machine learning tools (mutual information in the EDA, and the models)
 scikit-learn
+# Reads config.yaml in the pipeline
+pyyaml
 
 # ---- Jupyter notebook environment ----
 # JupyterLab 4.1 or newer (needed by jupyterlab-lsp)

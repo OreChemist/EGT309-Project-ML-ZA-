@@ -13,6 +13,7 @@ import yaml                         # reads config.yaml
 
 from data_loader import csv_to_sqlite, read_from_sqlite
 from evaluate import evaluate_model
+from feature_importance import compute_importance, save_importance
 from models import build_models, tune_model
 from preprocessing import add_features, get_feature_columns, split_data
 
@@ -26,7 +27,10 @@ def load_config(path):
 
 
 def run_experiment(experiment, train_df, test_df, config):
-    """Train, tune and evaluate every model for one experiment. Returns (results, fitted models)."""
+    """Train, tune and evaluate every model for one experiment.
+
+    Returns (results, fitted models, feature columns used, feature importance tables).
+    """
     target = config["target"]
     columns = get_feature_columns(config, experiment["include_remaining_life"])
     print(f"\n=== Experiment: {experiment['name']} | {len(columns)} inputs: {columns}")
@@ -35,15 +39,23 @@ def run_experiment(experiment, train_df, test_df, config):
     X_test, y_test = test_df[columns], test_df[target]      # inputs and answers for testing
 
     models = build_models(config["split"]["random_seed"])
-    results, fitted = [], {}
+    results, fitted, importance_tables = [], {}, []
     for name, pipeline in models.items():
         best_model, best_params, cv_score = tune_model(
             name, pipeline, config["models"][name], X_train, y_train, config)
         metrics = evaluate_model(best_model, X_test, y_test)
+
+        # Which inputs does this model rely on most?
+        importance = compute_importance(best_model, X_test, y_test,
+                                        config["importance"], config["split"]["random_seed"])
+        importance.insert(0, "model", name)
+        importance.insert(0, "experiment", experiment["name"])
+        importance_tables.append(importance)
+
         results.append({"experiment": experiment["name"], "model": name,
                         "cv_pr_auc": cv_score, "best_params": best_params, **metrics})
         fitted[name] = best_model
-    return results, fitted, columns
+    return results, fitted, columns, importance_tables
 
 
 def main():
@@ -66,13 +78,15 @@ def main():
     train_df, test_df = split_data(df, config)
 
     # 3. Run each experiment (sensors-only first, then with remaining life)
-    all_results, main_saved = [], False
+    all_results, all_importance, main_saved = [], [], False
     out_dir = ROOT / config["output"]["model_dir"]
     out_dir.mkdir(parents=True, exist_ok=True)
 
     for i, experiment in enumerate(config["experiments"]):
-        results, fitted, columns = run_experiment(experiment, train_df, test_df, config)
+        results, fitted, columns, importance = run_experiment(
+            experiment, train_df, test_df, config)
         all_results.extend(results)
+        all_importance.extend(importance)
 
         # The first experiment is the main result: save its best model (by PR-AUC on test).
         if i == 0:
@@ -92,6 +106,10 @@ def main():
     show = ["experiment", "model", "precision", "recall", "f1", "pr_auc", "roc_auc"]
     print("\n=== Test-set results (maintenance class) ===")
     print(table[show].round(3).to_string(index=False))
+
+    # 5. Save feature importance (CSV + charts)
+    save_importance(pd.concat(all_importance, ignore_index=True), out_dir)
+
     assert main_saved, "no model was saved"
 
 

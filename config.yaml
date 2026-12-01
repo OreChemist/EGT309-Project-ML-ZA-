@@ -50,6 +50,12 @@ tuning:
   scoring: average_precision                 # PR-AUC: suited to the 20% positive class
   n_jobs: -1                                 # use all CPU cores
 
+# ---------------------------------------------------------------- feature importance
+importance:
+  scoring: average_precision                 # metric that drops when a column is shuffled
+  n_repeats: 10                              # shuffles per column (more = steadier numbers)
+  n_jobs: -1
+
 # ---------------------------------------------------------------- models
 # Each model has a grid of settings to try; the best combination is kept.
 models:

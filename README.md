@@ -64,3 +64,18 @@ show missing values per column with pandas
 Swap in a model name from the chat settings, since the available ones change.
 
 If you get a quota error, wait a minute and try again. Also clear your notebook outputs before committing.
+
+## Key Features (Feature Importance)
+
+We used **permutation importance** to see which inputs each model relies on. For each feature, we shuffle its values in the test set and measure how much PR-AUC drops. A bigger drop means the model depends on that feature more. This works the same way for all three models, so the results are comparable. Results are saved in `saved_model/feature_importance.csv` and the `feature_importance_*.png` charts.
+
+**Sensors only (main experiment)**
+- **Temperature is the strongest signal.** `temp_over_90` is the top feature for logistic regression (0.40) and gradient boosting (0.34). Random forest splits the importance between `temperature` and `temp_over_90`, since they carry nearly the same information.
+- **Vibration is the second signal.** `vib_abs_over_80` (0.05 to 0.10) and `vibration_abs` support the 80 mm/s threshold we found in the EDA.
+- **`temp_missing` has a small effect** (about 0.02), so whether the temperature reading is missing carries a little information.
+
+**With `predicted_remaining_life`**
+- It becomes the top feature for random forest (0.29) and gradient boosting (0.32), and recall rises from about 0.41 to 0.55.
+- This column comes from another system and may partly encode the answer, so we report both experiments and use the sensors-only model as the main result.
+
+**Takeaway:** machines running hot (above 90 °C) or with high vibration (above 80 mm/s) are most likely to need maintenance. The small standard deviations (about 0.002) show the rankings are stable.

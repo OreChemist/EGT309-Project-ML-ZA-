@@ -41,11 +41,10 @@ A company collects sensor readings from 50 machines. The goal is to predict `mai
 └── saved_model/               best_model.joblib, results.json, feature importance and leakage check outputs
 ```
 
-## 3. Who wrote which `.py` and eda file
+## 3. Who wrote which `.py` file
 
 | File | Written by |
 |---|---|
-| `eda.ipynb` | `<Zale Ang>` |
 | `src/data_loader.py` | `<FILL IN>` |
 | `src/preprocessing.py` | `<FILL IN>` |
 | `src/models.py` | `<FILL IN>` |

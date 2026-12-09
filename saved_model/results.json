@@ -55,23 +55,6 @@
     "true_neg": 16041
   },
   {
-    "experiment": "sensors_only",
-    "model": "stacking_ensemble",
-    "cv_pr_auc": 0.6136555218219041,
-    "best_params": {
-      "final_estimator__C": 0.1
-    },
-    "precision": 0.485628187297172,
-    "recall": 0.5318608783955319,
-    "f1": 0.5076941718163093,
-    "pr_auc": 0.6172650606957856,
-    "roc_auc": 0.72660175262568,
-    "true_pos": 2095,
-    "false_pos": 2219,
-    "false_neg": 1844,
-    "true_neg": 13842
-  },
-  {
     "experiment": "with_remaining_life",
     "model": "logistic_regression",
     "cv_pr_auc": 0.6809917133014585,
@@ -125,22 +108,5 @@
     "false_pos": 155,
     "false_neg": 1762,
     "true_neg": 15906
-  },
-  {
-    "experiment": "with_remaining_life",
-    "model": "stacking_ensemble",
-    "cv_pr_auc": 0.7005710349278248,
-    "best_params": {
-      "final_estimator__C": 0.1
-    },
-    "precision": 0.923728813559322,
-    "recall": 0.5534399593805535,
-    "f1": 0.6921733608509287,
-    "pr_auc": 0.7021405477224344,
-    "roc_auc": 0.7735393617621091,
-    "true_pos": 2180,
-    "false_pos": 180,
-    "false_neg": 1759,
-    "true_neg": 15881
   }
 ]

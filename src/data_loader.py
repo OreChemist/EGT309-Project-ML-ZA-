@@ -1,42 +1,56 @@
-"""data_loader.py - gets the data from the CSV into a SQLite database and back out again.
+"""data_loader.py - station 1 of the pipeline: ingest the data.
 
-Why SQLite? The project asks for the data to be stored in and read from a database.
-Think of it as: the CSV is a loose pile of paper, the database is a filing cabinet
-we can ask questions (SQL) to.
+The project brief says the data "must be fetched/imported using SQLite, or any similar
+packages". So the CSV is first imported into a SQLite database, and the pipeline then
+fetches it back with a SQL query.
+Analogy: the CSV is a loose pile of paper; the database is a filing cabinet we can ask
+questions (SQL) to.
 """
 
 import sqlite3                      # Python's built-in SQLite library (nothing to install)
-from pathlib import Path            # makes file paths work on both Windows and Linux
+from pathlib import Path            # file paths that work on both Windows and Linux
 
 import pandas as pd                 # tables of data
 
 
-def csv_to_sqlite(csv_path, db_path, table_name):
-    """Read the CSV and write it into a table inside a SQLite database file."""
-    csv_path, db_path = Path(csv_path), Path(db_path)       # turn text paths into Path objects
+class DataLoader:
+    """Imports the CSV into a SQLite table and fetches it back as a DataFrame."""
 
-    if not csv_path.exists():                               # stop early with a clear message
-        raise FileNotFoundError(f"CSV not found: {csv_path}")
+    def __init__(self, csv_path, db_path, table_name):
+        """Remember where the CSV is, where the database goes and which table to use."""
+        self.csv_path = Path(csv_path)          # the original CSV file
+        self.db_path = Path(db_path)            # the SQLite database file (created if missing)
+        self.table_name = table_name            # table name inside the database
 
-    df = pd.read_csv(csv_path)                              # read the whole CSV into memory
-    db_path.parent.mkdir(parents=True, exist_ok=True)       # make the data/ folder if missing
+    def csv_to_sqlite(self):
+        """Read the CSV and write it into a SQLite table. Returns the number of rows written."""
+        if not self.csv_path.exists():                      # stop early with a clear message
+            raise FileNotFoundError(f"CSV not found: {self.csv_path}")
 
-    with sqlite3.connect(db_path) as conn:                  # open (or create) the database file
-        # if_exists="replace" rebuilds the table every run, so re-running never duplicates rows
-        df.to_sql(table_name, conn, if_exists="replace", index=False)
+        df = pd.read_csv(self.csv_path)                     # read the whole CSV into memory
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)   # make data/ if it is missing
 
-    print(f"[data_loader] wrote {len(df):,} rows into table '{table_name}' in {db_path}")
-    return len(df)                                          # row count, used by the tests
+        with sqlite3.connect(self.db_path) as conn:         # open (or create) the database file
+            # if_exists="replace" rebuilds the table every run, so re-running never duplicates rows
+            df.to_sql(self.table_name, conn, if_exists="replace", index=False)
 
+        print(f"[DataLoader] imported {len(df):,} rows into table '{self.table_name}' "
+              f"in {self.db_path}")
+        return len(df)                                      # row count (handy for tests)
 
-def read_from_sqlite(db_path, table_name):
-    """Read the table back out with a SQL query and return it as a pandas DataFrame."""
-    # The table name comes from our own config file, not from a user, so building the query
-    # with an f-string is safe here. (SQL cannot take a table name as a ? placeholder.)
-    query = f"SELECT * FROM {table_name}"                   # "give me every column of every row"
+    def read_from_sqlite(self):
+        """Fetch the whole table with a SQL query and return it as a pandas DataFrame."""
+        # The table name comes from our own config file, not from a user, so building the query
+        # with an f-string is safe here. (SQL cannot take a table name as a ? placeholder.)
+        query = f"SELECT * FROM {self.table_name}"          # "give me every column of every row"
 
-    with sqlite3.connect(db_path) as conn:                  # open the database
-        df = pd.read_sql_query(query, conn)                 # run the query, get a DataFrame
+        with sqlite3.connect(self.db_path) as conn:         # open the database
+            df = pd.read_sql_query(query, conn)             # run the query, get a DataFrame
 
-    print(f"[data_loader] read {len(df):,} rows x {df.shape[1]} columns via SQL")
-    return df
+        print(f"[DataLoader] fetched {len(df):,} rows x {df.shape[1]} columns with SQL")
+        return df
+
+    def load(self):
+        """Full ingestion step: CSV -> SQLite -> DataFrame."""
+        self.csv_to_sqlite()                                # import the CSV into the database
+        return self.read_from_sqlite()                      # fetch it back with SQL

@@ -1,22 +1,10 @@
-# ---- Data tools for the EDA notebook ----
+# Packages the ML pipeline needs (the development image uses the longer requirements.txt)
+# Tables and numbers
 pandas
 numpy
-matplotlib
-seaborn
-# Statistical tests used in the EDA (chi-square, Mann-Whitney)
-scipy
-# Machine learning tools (mutual information in the EDA, and the models)
+# Models, tuning, metrics and permutation importance (also brings joblib and scipy)
 scikit-learn
-# Reads config.yaml in the pipeline
+# Reads config.yaml
 pyyaml
-
-# ---- Jupyter notebook environment ----
-# JupyterLab 4.1 or newer (needed by jupyterlab-lsp)
-jupyterlab>=4.1,<5
-
-# ---- Smarter autocomplete as you type (like Colab) ----
-# Adds smarter autocomplete, hover help and error underlines to JupyterLab
-jupyterlab-lsp
-# The Python "brain" that jupyterlab-lsp asks for suggestions
-python-lsp-server[all]
-
+# Draws the feature-importance charts
+matplotlib

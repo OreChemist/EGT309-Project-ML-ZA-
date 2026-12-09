@@ -2,3 +2,7 @@
 .git/
 __pycache__/
 .ipynb_checkpoints/
+data/machines.db
+saved_model/
+eda.ipynb
+*.chat

@@ -50,6 +50,10 @@ tuning:
   scoring: average_precision                 # PR-AUC: suited to the 20% positive class
   n_jobs: -1                                 # use all CPU cores
 
+# ---------------------------------------------------------------- threshold
+threshold:
+  beta: 2.0                                  # F-beta used to pick the cut-off; 2 = recall counts twice as much as precision
+
 # ---------------------------------------------------------------- feature importance
 importance:
   scoring: average_precision                 # metric that drops when a column is shuffled
@@ -60,17 +64,19 @@ importance:
 # Each model has a grid of settings to try; the best combination is kept.
 models:
   logistic_regression:                       # simple linear baseline
-    C: [0.1, 1.0, 10.0]                      # regularisation strength (smaller = simpler model)
+    C: [0.1, 1.0, 10.0]
   random_forest:                             # many decision trees voting together
-    n_estimators: [100, 200]                 # number of trees
-    max_depth: [6, 10]                       # how deep each tree may grow
-    min_samples_leaf: [20]                   # smallest group a leaf may hold (stops overfitting)
+    n_estimators: [100, 200]
+    max_depth: [6, 10]
+    min_samples_leaf: [20]
   gradient_boosting:                         # trees built one after another, each fixing the last
-    learning_rate: [0.05, 0.1]               # size of each correction step
-    max_iter: [100, 200]                     # number of boosting rounds
-    max_depth: [3, 5]                        # depth of each tree
+    learning_rate: [0.05, 0.1]
+    max_iter: [100, 200]
+    max_depth: [3, 5]
+  stacking_ensemble:                         # NEW: combines the three models above
+    final_estimator__C: [0.1, 1.0]           # regularisation of the combiner that weighs the models
 
 # ---------------------------------------------------------------- outputs
 output:
-  model_dir: saved_model                     # folder where the trained model and results are saved
-  model_file: best_model.joblib              # file name of the saved best model
+  model_dir: saved_model
+  model_file: best_model.joblib

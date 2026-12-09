@@ -48,3 +48,5 @@ def save_importance(all_importance, out_dir):
         plot_importance(part, out_dir / f"feature_importance_{experiment}.png")
     print("\n=== Top features (permutation importance) ===")
     print(all_importance.groupby(["experiment", "model"]).head(3).round(4).to_string(index=False))
+
+

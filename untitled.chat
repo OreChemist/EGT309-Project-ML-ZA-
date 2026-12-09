@@ -1,0 +1,62 @@
+{
+  "messages": [
+    {
+      "id": "1a0e981b-37a1-4e59-b3c9-b0b4dc0d869c",
+      "body": "Hello marcus lim is a hougian?",
+      "time": 1796093930.8313625,
+      "sender": "4fd085e8759e440eae749be6aca1c11a",
+      "type": "msg",
+      "raw_time": false,
+      "metadata": {
+        "web_client_id": "4df7d6ee-e0ef-4582-8d27-12d7fa204eb2",
+        "to_persona": "jupyter-ai-personas::jupyter_ai_acp_client::CopilotAcpPersona",
+        "model": {
+          "id": null,
+          "settings": {}
+        },
+        "settings": {}
+      }
+    },
+    {
+      "body": "An error occurred while processing your message.\n\n<details class=\"jp-jai-error-details\">\n<summary>Error details (NotImplementedError: )</summary>\n<pre class=\"jp-jai-error-traceback\">Traceback (most recent call last):\n  File &quot;C:\\Users\\zalea\\jai-env\\Lib\\site-packages\\jupyter_ai_persona_manager\\base_persona.py&quot;, line 295, in on_message\n    await self._ensure_prepared()\n  File &quot;C:\\Users\\zalea\\jai-env\\Lib\\site-packages\\jupyter_ai_persona_manager\\base_persona.py&quot;, line 271, in _ensure_prepared\n    await self._prepare_task\n  File &quot;C:\\Users\\zalea\\jai-env\\Lib\\site-packages\\jupyter_ai_acp_client\\base_acp_persona.py&quot;, line 453, in prepare\n    await self.get_agent_subprocess()\n  File &quot;C:\\Users\\zalea\\jai-env\\Lib\\site-packages\\jupyter_ai_acp_client\\base_acp_persona.py&quot;, line 501, in get_agent_subprocess\n    return await self.__class__._subprocess_future\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nNotImplementedError\n</pre>\n</details>",
+      "id": "317045bb-6947-479f-97fd-663c5a2504d1",
+      "time": 1796093930.8853555,
+      "sender": "jupyter-ai-personas::jupyter_ai_acp_client::CopilotAcpPersona",
+      "type": "msg",
+      "mentions": []
+    }
+  ],
+  "users": {
+    "4fd085e8759e440eae749be6aca1c11a": {
+      "username": "4fd085e8759e440eae749be6aca1c11a",
+      "name": "Anonymous Orthosie",
+      "display_name": "Anonymous Orthosie",
+      "initials": "AO",
+      "avatar_url": null,
+      "color": null,
+      "bot": false
+    },
+    "hidden::jupyter_ai_system": {
+      "username": "hidden::jupyter_ai_system",
+      "name": "System",
+      "display_name": "System",
+      "initials": null,
+      "avatar_url": null,
+      "color": null,
+      "bot": true
+    },
+    "jupyter-ai-personas::jupyter_ai_acp_client::CopilotAcpPersona": {
+      "username": "jupyter-ai-personas::jupyter_ai_acp_client::CopilotAcpPersona",
+      "name": "Copilot",
+      "display_name": "Copilot",
+      "initials": null,
+      "avatar_url": "/api/ai/avatars/jupyter-ai-personas%3A%3Ajupyter_ai_acp_client%3A%3ACopilotAcpPersona",
+      "color": null,
+      "bot": true
+    }
+  },
+  "attachments": {},
+  "metadata": {
+    "id": "a9db5b2434bf47f6b63fb6277d7f6ac4"
+  }
+}

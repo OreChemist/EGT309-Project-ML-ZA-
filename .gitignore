@@ -4,4 +4,14 @@ __pycache__/
 .Trash-0/
 .virtual_documents/
 
+# Database rebuilt from the CSV on every run
 data/machines.db
+
+# Processed CSVs exported by main.py (regenerated every run, ~16 MB total)
+data/processed/
+
+# Empty leftover chat file from Jupyter AI
+*.chat
+
+# Never commit API keys (the README uses a Gemini key)
+.env

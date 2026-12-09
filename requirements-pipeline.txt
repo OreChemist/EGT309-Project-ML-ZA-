@@ -1,0 +1,10 @@
+# Packages the ML pipeline needs (the development image uses the longer requirements.txt)
+# Tables and numbers
+pandas
+numpy
+# Models, tuning, metrics and permutation importance (also brings joblib and scipy)
+scikit-learn
+# Reads config.yaml
+pyyaml
+# Draws the feature-importance charts
+matplotlib

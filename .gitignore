@@ -7,11 +7,8 @@ __pycache__/
 # Database rebuilt from the CSV on every run
 data/machines.db
 
-# Processed CSVs exported by main.py (regenerated every run, ~16 MB total)
-data/processed/
-
-# Empty leftover chat file from Jupyter AI
+# Leftover Jupyter AI chat files
 *.chat
 
-# Never commit API keys (the README uses a Gemini key)
+# Never commit secrets
 .env

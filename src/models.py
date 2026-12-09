@@ -1,90 +1,82 @@
-"""models.py - builds the models (three base models plus a stacking ensemble) and tunes each.
+"""models.py - station 4: build the three models and tune each one.
 
 Each model is wrapped in a sklearn Pipeline: first fill blanks with the median, then (for
-logistic regression only) rescale, then the model. Because the imputer sits INSIDE the
-pipeline, when we cross-validate or fit it learns the median from the training rows only.
-That is what stops information from the test rows leaking in.
-
-The stacking ensemble combines the three base models: each one predicts a probability, then
-a small logistic regression learns how much to trust each of them.
+logistic regression only) rescale, then the model. Because the imputer sits INSIDE the pipeline,
+cross-validation and fitting learn the median from the training rows only. That is what stops
+information from the test rows leaking in.
 """
 
-from sklearn.ensemble import (HistGradientBoostingClassifier, RandomForestClassifier,
-                              StackingClassifier)
+from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.impute import SimpleImputer                    # fills blanks
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
-from sklearn.pipeline import Pipeline, make_pipeline        # chains steps together
+from sklearn.pipeline import Pipeline                       # chains steps together
 from sklearn.preprocessing import StandardScaler            # rescales numbers to a similar size
 
 
-def build_models(seed):
-    """Return {name: Pipeline}. class_weight='balanced' makes the rare class count more."""
-    return {
-        "logistic_regression": Pipeline([
-            ("impute", SimpleImputer(strategy="median")),    # blank temperature -> training median
-            ("scale", StandardScaler()),                     # linear models need similar-sized inputs
-            ("model", LogisticRegression(class_weight="balanced", max_iter=1000,
-                                         random_state=seed)),
-        ]),
-        "random_forest": Pipeline([
-            ("impute", SimpleImputer(strategy="median")),
-            ("model", RandomForestClassifier(class_weight="balanced", n_jobs=-1,
-                                             random_state=seed)),
-        ]),
-        "gradient_boosting": Pipeline([
-            ("impute", SimpleImputer(strategy="median")),
-            ("model", HistGradientBoostingClassifier(class_weight="balanced",
-                                                     random_state=seed)),
-        ]),
-        "stacking_ensemble": build_stacking(seed),
-    }
+class ModelTrainer:
+    """Builds the candidate models and tunes each one with cross-validated grid search."""
 
+    def __init__(self, config):
+        """Read the tuning settings and the search grids from the config dictionary."""
+        self.seed = config["split"]["random_seed"]          # same seed everywhere = repeatable results
+        self.cv_folds = config["tuning"]["cv_folds"]        # cross-validation folds
+        self.scoring = config["tuning"]["scoring"]          # metric used to pick the best settings
+        self.n_jobs = config["tuning"]["n_jobs"]            # CPU cores to use (-1 = all)
+        self.grids = config["models"]                       # {model name: {setting: [values to try]}}
 
-def build_stacking(seed):
-    """Stack the three base models; a logistic regression learns how to weigh their answers."""
-    base_models = [
-        # Base settings are fixed (taken from the tuned results of the single models),
-        # so only the final combiner is tuned. This keeps the search fast.
-        ("lr", make_pipeline(StandardScaler(),
-                             LogisticRegression(class_weight="balanced", max_iter=1000,
-                                                random_state=seed))),
-        ("rf", RandomForestClassifier(class_weight="balanced", n_estimators=200, max_depth=10,
-                                      min_samples_leaf=20, n_jobs=-1, random_state=seed)),
-        ("gb", HistGradientBoostingClassifier(class_weight="balanced", learning_rate=0.05,
-                                              max_depth=5, max_iter=200, random_state=seed)),
-    ]
-    return Pipeline([
-        ("impute", SimpleImputer(strategy="median")),
-        ("model", StackingClassifier(
-            estimators=base_models,
-            final_estimator=LogisticRegression(class_weight="balanced", max_iter=1000,
-                                               random_state=seed),
-            stack_method="predict_proba",   # pass probabilities (not 0/1) to the combiner
-            cv=3,                           # base predictions come from held-out folds, no leakage
-            n_jobs=1)),
-    ])
+    def build_models(self):
+        """Return {name: Pipeline}. class_weight='balanced' makes the rare class count more."""
+        return {
+            # Simple linear baseline: easy to explain, and shows what a straight-line rule achieves.
+            "logistic_regression": Pipeline([
+                ("impute", SimpleImputer(strategy="median")),    # blank temperature -> training median
+                ("scale", StandardScaler()),                     # linear models need similar-sized inputs
+                ("model", LogisticRegression(class_weight="balanced", max_iter=1000,
+                                             random_state=self.seed)),
+            ]),
+            # Many decision trees voting: handles sharp thresholds such as 90 C and 80 mm/s.
+            "random_forest": Pipeline([
+                ("impute", SimpleImputer(strategy="median")),
+                ("model", RandomForestClassifier(class_weight="balanced", n_jobs=-1,
+                                                 random_state=self.seed)),
+            ]),
+            # Trees built one after another, each fixing the last one's mistakes.
+            "gradient_boosting": Pipeline([
+                ("impute", SimpleImputer(strategy="median")),
+                ("model", HistGradientBoostingClassifier(class_weight="balanced",
+                                                         random_state=self.seed)),
+            ]),
+        }
 
+    def tune(self, name, pipeline, X_train, y_train):
+        """Try every setting combination with cross-validation.
 
-def tune_model(name, pipeline, grid, X_train, y_train, config):
-    """Try every combination in the grid with cross-validation; return the best fitted pipeline."""
-    # The grid keys in config.yaml are plain model settings, so add the "model__" prefix that
-    # sklearn needs to reach the model step inside the pipeline.
-    param_grid = {f"model__{key}": values for key, values in grid.items()}
+        Returns (best fitted pipeline, best settings, best cross-validation score).
+        """
+        # The grid keys in config.yaml are plain model settings, so add the "model__" prefix
+        # that sklearn needs to reach the model step inside the pipeline.
+        param_grid = {f"model__{key}": values for key, values in self.grids[name].items()}
 
-    cv = StratifiedKFold(n_splits=config["tuning"]["cv_folds"], shuffle=True,
-                         random_state=config["split"]["random_seed"])
+        cv = StratifiedKFold(n_splits=self.cv_folds, shuffle=True, random_state=self.seed)
 
-    search = GridSearchCV(
-        pipeline, param_grid,
-        scoring=config["tuning"]["scoring"],                # judge each combination by PR-AUC
-        cv=cv,
-        n_jobs=config["tuning"]["n_jobs"],
-        refit=True,                                         # refit the best one on all training rows
-    )
-    search.fit(X_train, y_train)
+        search = GridSearchCV(
+            pipeline, param_grid,
+            scoring=self.scoring,                           # judge each combination by PR-AUC
+            cv=cv,                                          # stratified folds keep the class balance
+            n_jobs=self.n_jobs,
+            refit=True,                                     # refit the best one on all training rows
+        )
+        search.fit(X_train, y_train)                        # only TRAINING rows are used here
 
-    best = {k.replace("model__", ""): v for k, v in search.best_params_.items()}
-    print(f"[models] {name}: best settings {best} | CV {config['tuning']['scoring']} "
-          f"= {search.best_score_:.4f}")
-    return search.best_estimator_, best, search.best_score_
+        best = {k.replace("model__", ""): v for k, v in search.best_params_.items()}
+        print(f"[ModelTrainer] {name}: best settings {best} | CV {self.scoring} "
+              f"= {search.best_score_:.4f}")
+        return search.best_estimator_, best, search.best_score_
+
+    def train_all(self, X_train, y_train):
+        """Tune every model. Returns {name: (fitted pipeline, best settings, CV score)}."""
+        trained = {}
+        for name, pipeline in self.build_models().items():
+            trained[name] = self.tune(name, pipeline, X_train, y_train)
+        return trained

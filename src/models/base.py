@@ -25,12 +25,16 @@ class BaseModel(ABC):
 
     @abstractmethod
     def build(self):
-        """Return an sklearn Pipeline whose last step is named 'model'. Written by each model file."""
+        """Return an UNFITTED sklearn Pipeline whose last step is named 'model'.
+
+        Each model file writes its own version (imputer, optional scaler, then the classifier).
+        """
 
     def tune(self, X_train, y_train):
-        """Try every setting combination with cross-validation.
+        """Try every setting combination with cross-validation, then refit the best one.
 
-        Returns (best fitted pipeline, best settings, best cross-validation score).
+        Takes: the TRAINING inputs and answers only (the test rows are never seen here).
+        Returns: (best fitted pipeline, dict of best settings, best cross-validation PR-AUC).
         """
         # The grid keys in config.yaml are plain model settings, so add the "model__" prefix
         # that sklearn needs to reach the model step inside the pipeline.

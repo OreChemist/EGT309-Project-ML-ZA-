@@ -29,12 +29,17 @@ class ModelTrainer:
         self.ensemble = ENSEMBLE_CLASS(config)               # the combined model (trained last)
 
     def build_models(self):
-        """Return {name: Pipeline} for every model."""
+        """Return {name: unfitted Pipeline} for the three single models (the ensemble is built later)."""
         built = {model.name: model.build() for model in self.models}
         return built                                        # the ensemble is built later in train_all()
 
     def train_all(self, X_train, y_train):
-        """Tune every model. Returns {name: (fitted pipeline, best settings, CV score)}."""
+        """Tune the three single models, then build and tune the combined model from them.
+
+        Takes: the TRAINING inputs and answers only.
+        Returns: {name: (fitted pipeline, best settings, CV PR-AUC)} with 4 entries, in this order:
+        logistic_regression, random_forest, gradient_boosting, voting_ensemble.
+        """
         trained = {model.name: model.tune(X_train, y_train) for model in self.models}
 
         # Combine the three tuned models into one voting model and tune its weights

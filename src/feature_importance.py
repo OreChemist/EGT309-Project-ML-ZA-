@@ -23,7 +23,12 @@ class FeatureImportance:
         self.seed = seed
 
     def compute(self, model, X_test, y_test):
-        """Return a table of feature, importance (mean PR-AUC drop) and std for one model."""
+        """Measure how much each input matters to one model.
+
+        Takes: a fitted pipeline plus the test inputs and answers.
+        Returns: a DataFrame with columns feature, importance (mean PR-AUC drop when that input is
+        shuffled) and std, sorted from most to least important.
+        """
         result = permutation_importance(
             model, X_test, y_test,
             scoring=self.scoring,
@@ -37,7 +42,10 @@ class FeatureImportance:
         return table.sort_values("importance", ascending=False).reset_index(drop=True)
 
     def plot(self, table, path):
-        """Draw one bar chart per model for a single experiment and save it as a PNG."""
+        """Draw one bar chart per model for a single experiment and save it as a PNG.
+
+        Takes: the importance table (with a 'model' column) and the file path. Returns: nothing.
+        """
         models = table["model"].unique()
         fig, axes = plt.subplots(1, len(models), figsize=(5 * len(models), 4), squeeze=False)
         for ax, name in zip(axes[0], models):
@@ -50,7 +58,11 @@ class FeatureImportance:
         plt.close(fig)
 
     def save(self, all_importance, out_dir):
-        """Save the CSV plus one chart per experiment, and print the top features."""
+        """Save the outputs and print a summary.
+
+        Takes: the combined table for all experiments and models, and the output folder.
+        Writes: feature_importance.csv plus one PNG per experiment. Returns: nothing.
+        """
         all_importance.to_csv(out_dir / "feature_importance.csv", index=False)
         for experiment, part in all_importance.groupby("experiment"):
             self.plot(part, out_dir / f"feature_importance_{experiment}.png")

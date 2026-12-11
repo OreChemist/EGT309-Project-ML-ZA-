@@ -25,11 +25,18 @@ class VotingEnsembleModel(BaseModel):
         self.members = []                                    # [(name, tuned pipeline), ...] set later
 
     def set_members(self, trained):
-        """Receive the tuned models: {name: (fitted pipeline, best settings, CV score)}."""
+        """Receive the three tuned models, as returned by their tune() calls.
+
+        Takes: {name: (fitted pipeline, best settings, CV score)}. Returns: nothing.
+        Each pipeline is cloned (copied unfitted) because VotingClassifier refits its members.
+        """
         self.members = [(name, clone(pipeline)) for name, (pipeline, _, _) in trained.items()]
 
     def build(self):
-        """An unfitted voting model wrapped in a Pipeline so it tunes like every other model."""
+        """Return an unfitted soft-voting model wrapped in a Pipeline, so it tunes like every other model.
+
+        Raises: RuntimeError if set_members() was not called first.
+        """
         if not self.members:
             raise RuntimeError("VotingEnsembleModel needs set_members() before it can be built.")
         voter = VotingClassifier(estimators=self.members, voting="soft")   # soft = average probabilities

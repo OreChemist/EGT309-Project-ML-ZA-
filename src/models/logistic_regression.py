@@ -18,7 +18,7 @@ class LogisticRegressionModel(BaseModel):
     name = "logistic_regression"
 
     def build(self):
-        """class_weight='balanced' makes the rare maintenance class count more."""
+        """Return the unfitted pipeline. class_weight='balanced' makes the rare maintenance class count more."""
         return Pipeline([
             ("impute", SimpleImputer(strategy="median")),    # blank temperature -> training median
             ("scale", StandardScaler()),                     # linear models need similar-sized inputs

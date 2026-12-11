@@ -43,7 +43,10 @@ class LeakageCheck:
         self.seed = config["split"]["random_seed"]
 
     def score(self, columns):
-        """Train on the training rows with these inputs; return metrics on the test rows."""
+        """Train a quick model on these input columns and score it on the test rows.
+
+        Takes: a list of column names. Returns: a dict with precision, recall, f1 and accuracy.
+        """
         model = Pipeline([
             ("impute", SimpleImputer(strategy="median")),
             ("model", HistGradientBoostingClassifier(class_weight="balanced",
@@ -58,7 +61,11 @@ class LeakageCheck:
                 "accuracy": accuracy_score(truth, prediction)}
 
     def run(self):
-        """Score the sensor-only baseline, then add each suspect column, then all of them."""
+        """Score the sensor-only baseline, then add each suspect column, then all of them.
+
+        Returns: a 6-row DataFrame (one row per input set). Also saves it to saved_model/leakage_check.csv.
+        A big jump in recall or accuracy over the baseline means that column leaks the answer.
+        """
         base = self.preprocessor.get_feature_columns(include_remaining_life=False)
         rows = [{"inputs": "sensors only (our main model)", **self.score(base)}]
         for column in self.preprocessor.leaky_columns:           # one derived column at a time

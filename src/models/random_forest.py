@@ -16,7 +16,7 @@ class RandomForestModel(BaseModel):
     name = "random_forest"
 
     def build(self):
-        """class_weight='balanced' makes the rare maintenance class count more."""
+        """Return the unfitted pipeline. class_weight='balanced' makes the rare maintenance class count more."""
         return Pipeline([
             ("impute", SimpleImputer(strategy="median")),
             ("model", RandomForestClassifier(class_weight="balanced", n_jobs=-1,

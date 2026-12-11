@@ -1,5 +1,15 @@
 """main.py - the manager: runs every station of the pipeline in order, from CSV to saved model.
 
+Walkthrough of one run (the order of MaintenancePipeline.run):
+    1. DataLoader.load              CSV -> SQLite -> DataFrame
+    2. Preprocessor.add_features    add the 4 engineered columns
+    3. Preprocessor.split           80% train / 20% test
+    4. for each experiment (sensors_only, then with_remaining_life):
+         ModelTrainer.train_all     tune the 3 models + the voting ensemble (training rows only)
+         Evaluator.evaluate         score each model on the test rows
+         FeatureImportance.compute  permutation importance for each model
+    5. save the best model of the first experiment, results.json and the importance files
+
 Usage (from the repo root):   python src/main.py            (or:  bash run.sh)
 Options:                      python src/main.py --config path/to/other_config.yaml
 """
@@ -45,7 +55,12 @@ class MaintenancePipeline:
     def run_experiment(self, experiment, train_df, test_df):
         """Train, tune, evaluate and explain every model for one experiment.
 
-        Returns (result rows, fitted models, feature columns used, importance tables).
+        Takes: the experiment dict from config.yaml, plus the train and test DataFrames.
+        Returns: (results, fitted, columns, importance_tables)
+          results            list of 4 dicts: model name, CV score, best settings and test metrics
+          fitted             {model name: fitted pipeline}
+          columns            the input columns used in this experiment
+          importance_tables  list of 4 permutation-importance DataFrames
         """
         columns = self.preprocessor.get_feature_columns(experiment["include_remaining_life"])
         print(f"\n=== Experiment: {experiment['name']} | {len(columns)} inputs: {columns}")
@@ -70,7 +85,12 @@ class MaintenancePipeline:
         return results, fitted, columns, importance_tables
 
     def save_best_model(self, experiment, results, fitted, columns):
-        """Save the best model of an experiment together with the inputs it expects."""
+        """Save the best model of an experiment together with the inputs it expects.
+
+        Takes: the experiment, its results list, the fitted models and the input columns.
+        Writes: saved_model/best_model.joblib (a dict holding the pipeline, input columns, model
+        name and experiment). Returns: nothing. The winner has the highest CV PR-AUC, not test score.
+        """
         # Pick the winner by its cross-validation score on the TRAINING data, not by the test
         # score, so the test set stays untouched until the final report.
         metric = self.config["selection_metric"]
@@ -85,7 +105,11 @@ class MaintenancePipeline:
               f"chosen by {metric}) to {path}")
 
     def run(self):
-        """Run the whole pipeline."""
+        """Run the whole pipeline from CSV to saved outputs.
+
+        Writes into saved_model/: best_model.joblib, results.json (8 rows = 2 experiments x 4 models),
+        feature_importance.csv and one importance chart per experiment. Returns: nothing.
+        """
         # 1. Ingest: CSV -> SQLite -> DataFrame (fetched with a SQL query)
         df = self.loader.load()
 
@@ -114,7 +138,7 @@ class MaintenancePipeline:
 
 
 def main():
-    """Read the command line and run the pipeline."""
+    """Read the command line (optional --config path) and run the pipeline."""
     parser = argparse.ArgumentParser(description="EGT309 maintenance prediction pipeline")
     parser.add_argument("--config", default=str(ROOT / "config.yaml"), help="path to config file")
     args = parser.parse_args()

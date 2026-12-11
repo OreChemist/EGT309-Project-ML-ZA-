@@ -1,62 +1,88 @@
-"""preprocessing.py - prepares the data for the models.
+"""preprocessing.py - stations 2 and 3: cleaning, feature engineering and the train/test split.
 
-Three jobs:
-  1. add_features        : make new columns from temperature and vibration
-  2. get_feature_columns : choose which columns the model is allowed to see
-  3. split               : keep 80% of rows for training and 20% for testing
+Everything here follows the EDA findings. One rule to remember: anything that LEARNS a number
+from the data (like the median used to fill blank temperatures) must learn it from the training
+rows only. That is done inside each model's sklearn Pipeline (src/models/), not here, so no
+information from the test rows leaks into training.
+
+Walkthrough order: add_features() -> split() -> get_feature_columns() (called once per experiment).
 """
 
-from sklearn.model_selection import train_test_split  # tool that splits rows into train and test
+import pandas as pd                                         # tables of data
+from sklearn.model_selection import train_test_split        # splits rows into train / test
 
 
-class Preprocessor:  # a class groups the data preparation steps together
-    """Prepares the data. All settings come from config.yaml."""
+class Preprocessor:
+    """Builds the engineered columns, picks the model inputs and splits the data."""
 
-    def __init__(self, config):  # runs once when the object is created
-        features = config["features"]  # get the features section of config.yaml
-        self.temp_threshold = features["temp_threshold"]            # 90
-        self.vibration_threshold = features["vibration_threshold"]  # 80
-        self.numeric_features = features["numeric_features"]        # the 5 main inputs
-        self.leaky_columns = features["leaky_columns"]              # columns that give away the answer
-        self.target = config["target"]                              # maintenance_required
-        self.test_size = config["split"]["test_size"]               # 0.2
-        self.seed = config["split"]["random_seed"]                  # same split every run
+    def __init__(self, config):
+        """Read the settings this class needs from the config dictionary."""
+        feat = config["features"]
+        self.temp_threshold = feat["temp_threshold"]                # EDA: anomaly above this temperature
+        self.vibration_threshold = feat["vibration_threshold"]      # EDA: anomaly above this vibration size
+        self.numeric_features = list(feat["numeric_features"])      # inputs used in every experiment
+        self.leaky_columns = list(feat["leaky_columns"])            # columns that give the answer away
+        self.target = config["target"]                              # the column we predict
+        self.test_size = config["split"]["test_size"]               # share of rows kept for testing
+        self.seed = config["split"]["random_seed"]                  # fixed seed = same split every run
 
-    def add_features(self, df):  # df is the table of machine readings
-        """Job 1: make new columns."""
-        df = df.copy()  # work on a copy so the original is not changed
+    def add_features(self, df):
+        """Create the engineered columns found useful in the EDA.
 
-        # Remove the minus sign: we only care how strong the vibration is
-        df["vibration_abs"] = df["vibration"].abs()  # abs() turns -50 into 50
+        Takes: the raw DataFrame (13 columns).
+        Returns: a copy with 4 extra columns (17 in total): vibration_abs, temp_missing,
+        temp_over_90 and vib_abs_over_80. The original columns are left untouched.
+        """
+        df = df.copy()                                      # never change the caller's table
 
-        # In the three flags below, 1 means yes and 0 means no
-        df["temp_missing"] = df["temperature"].isna().astype(int)  # isna() finds blanks; astype(int) turns True/False into 1/0
-        df["temp_over_90"] = (df["temperature"] > self.temp_threshold).astype(int)  # 1 if hotter than 90 (a blank counts as 0)
-        df["vib_abs_over_80"] = (df["vibration_abs"] > self.vibration_threshold).astype(int)  # 1 if vibration strength is above 80
+        # Negative vibration readings are random sign errors (about 6.7% in every group),
+        # so we keep only the size of the reading.
+        df["vibration_abs"] = df["vibration"].abs()
 
-        return df  # send back the table with the new columns
+        # 1 if the temperature reading was blank (14% are), else 0. Lets a model know that the
+        # value was filled in rather than measured.
+        df["temp_missing"] = df["temperature"].isna().astype(int)
 
-    def get_feature_columns(self, include_remaining_life):  # the input is True or False
-        """Job 2: choose the model inputs."""
-        columns = list(self.numeric_features)  # copy of the 5 main inputs
+        # Threshold flags that mirror the hidden anomaly rule found in the EDA. A blank
+        # temperature compares as False, so it becomes 0 here (we cannot know it was hot).
+        df["temp_over_90"] = (df["temperature"] > self.temp_threshold).astype(int)
+        df["vib_abs_over_80"] = (df["vibration_abs"] > self.vibration_threshold).astype(int)
 
-        if include_remaining_life:             # second experiment only
-            columns.append("predicted_remaining_life")  # add the 6th input
+        return df
 
-        # Safety check: stop if a column that reveals the answer was added by mistake
-        for column in columns:  # check the chosen columns one by one
-            if column == self.target or column in self.leaky_columns:  # is it the answer, or a column that reveals it?
-                raise ValueError(f"This column must not be an input: {column}")  # stop the program with an error message
+    def get_feature_columns(self, include_remaining_life):
+        """Return the list of input columns for one experiment, and refuse leaky columns.
 
-        return columns  # send back the list of input names
+        Takes: True for the second experiment (adds predicted_remaining_life), else False.
+        Returns: a list of column names (5 sensor inputs, or 6 with remaining life).
+        Raises: ValueError if a leaky column or the target was put in the config list.
+        """
+        columns = list(self.numeric_features)               # start from the config list
 
-    def split(self, df):  # takes the table with the new columns
-        """Job 3: split into training and test rows."""
-        train_df, test_df = train_test_split(  # returns two tables
-            df,  # the table to split
-            test_size=self.test_size,  # 0.2 means 20% for testing
-            random_state=self.seed,  # fixed seed (67), so the split repeats
-            stratify=df[self.target],  # same share of maintenance cases in both parts
-        )  # end of the split settings
-        print(f"[Preprocessor] training rows: {len(train_df):,}, test rows: {len(test_df):,}")  # show how many rows are in each part
-        return train_df, test_df  # send back both tables
+        if include_remaining_life:                          # the second experiment adds this column
+            columns.append("predicted_remaining_life")
+
+        # Safety net: if anyone adds a leaky column to the config by mistake, stop loudly.
+        forbidden = set(self.leaky_columns) | {self.target}
+        bad = forbidden.intersection(columns)
+        if bad:
+            raise ValueError(f"Leaky columns must not be used as inputs: {sorted(bad)}")
+
+        return columns
+
+    def split(self, df):
+        """Split into train and test, keeping the same ~19.7% positive share in both (stratify).
+
+        Takes: the DataFrame with engineered columns.
+        Returns: (train_df, test_df) with 80,000 and 20,000 rows. The same seed gives the same split.
+        """
+        train_df, test_df = train_test_split(
+            df,
+            test_size=self.test_size,                       # share of rows kept for testing
+            random_state=self.seed,                         # fixed seed = same split every run
+            stratify=df[self.target],                       # keep class balance equal in both parts
+        )
+        print(f"[Preprocessor] train={len(train_df):,} rows, test={len(test_df):,} rows | "
+              f"positive rate train={train_df[self.target].mean():.3f}, "
+              f"test={test_df[self.target].mean():.3f}")
+        return train_df, test_df

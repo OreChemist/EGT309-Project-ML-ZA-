@@ -23,7 +23,12 @@ class DataLoader:
         self.table_name = table_name            # table name inside the database
 
     def csv_to_sqlite(self):
-        """Read the CSV and write it into a SQLite table. Returns the number of rows written."""
+        """Read the CSV and write it into a SQLite table.
+
+        Takes: nothing (uses the paths given to __init__).
+        Returns: the number of rows written (100,000).
+        Side effect: creates data/machines.db, rebuilt from scratch on every run.
+        """
         if not self.csv_path.exists():                      # stop early with a clear message
             raise FileNotFoundError(f"CSV not found: {self.csv_path}")
 
@@ -39,7 +44,10 @@ class DataLoader:
         return len(df)                                      # row count (handy for tests)
 
     def read_from_sqlite(self):
-        """Fetch the whole table with a SQL query and return it as a pandas DataFrame."""
+        """Fetch the whole table back with a SQL query.
+
+        Takes: nothing. Returns: a DataFrame with 100,000 rows x 13 columns (same as the CSV).
+        """
         # The table name comes from our own config file, not from a user, so building the query
         # with an f-string is safe here. (SQL cannot take a table name as a ? placeholder.)
         query = f"SELECT * FROM {self.table_name}"          # "give me every column of every row"
@@ -51,6 +59,9 @@ class DataLoader:
         return df
 
     def load(self):
-        """Full ingestion step: CSV -> SQLite -> DataFrame."""
+        """Full ingestion step: CSV -> SQLite -> DataFrame. This is the method main.py calls.
+
+        Returns: the raw DataFrame (nothing cleaned yet).
+        """
         self.csv_to_sqlite()                                # import the CSV into the database
         return self.read_from_sqlite()                      # fetch it back with SQL

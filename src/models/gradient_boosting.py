@@ -13,7 +13,7 @@ class GradientBoostingModel(BaseModel):
     name = "gradient_boosting"
 
     def build(self):
-        """class_weight='balanced' makes the rare maintenance class count more."""
+        """Return the unfitted pipeline. class_weight='balanced' makes the rare maintenance class count more."""
         return Pipeline([
             ("impute", SimpleImputer(strategy="median")),
             ("model", HistGradientBoostingClassifier(class_weight="balanced",

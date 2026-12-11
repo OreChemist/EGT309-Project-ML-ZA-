@@ -16,7 +16,12 @@ class Evaluator:
         self.threshold = threshold
 
     def evaluate(self, model, X_test, y_test):
-        """Return a dict of metrics for one fitted model."""
+        """Score one fitted model on the test rows.
+
+        Takes: the fitted pipeline, the test inputs and the true test answers.
+        Returns: a dict with precision, recall, f1, pr_auc, roc_auc and the four counts
+        (true_pos, false_pos, false_neg, true_neg). Precision, recall and F1 use the 0.5 threshold.
+        """
         probability = model.predict_proba(X_test)[:, 1]     # model's chance that maintenance is needed
         prediction = (probability >= self.threshold).astype(int)     # turn the chance into yes/no
 

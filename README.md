@@ -6,8 +6,8 @@
 
 | Name | Role |
 |---|---|
-| `<FILL IN: member 1>` | `<e.g. Docker, ML pipeline>` |
-| `<FILL IN: member 2>` | `<e.g. EDA, data cleaning, feature importance>` |
+| `Marcus Lim` | `<Docker, ML pipeline, AI Models` |
+| `Zale Ang` | `<EDA, ML pipeline, AI Models` |
 
 ## 1. Overview
 
@@ -52,18 +52,19 @@ A company collects sensor readings from 50 machines. The goal is to predict `mai
 
 | File | Written by |
 |---|---|
-| `src/data_loader.py` | `<FILL IN>` |
-| `src/preprocessing.py` | `<FILL IN>` |
-| `src/models/__init__.py` and `src/models/trainer.py` | `<FILL IN>` |
-| `src/models/base.py` | `<FILL IN>` |
-| `src/models/logistic_regression.py` | `<FILL IN>` |
-| `src/models/random_forest.py` | `<FILL IN>` |
-| `src/models/gradient_boosting.py` | `<FILL IN>` |
-| `src/models/voting_ensemble.py` | `<FILL IN>` |
-| `src/evaluate.py` | `<FILL IN>` |
-| `src/feature_importance.py` | `<FILL IN>` |
-| `src/leakage_check.py` | `<FILL IN>` |
-| `src/main.py` | `<FILL IN>` |
+| `src/data_loader.py` | `Marcus Lim` |
+| `src/preprocessing.py` | `Zale Ang` |
+| `src/models/__init__.py` and `src/models/trainer.py` | `Both` |
+| `src/models/base.py` | `Both` |
+| `src/models/logistic_regression.py` | `Marcus Lim>` |
+| `src/models/random_forest.py` | `Marcus Lim` |
+| `src/models/gradient_boosting.py` | `Zale Ang` |
+| `src/models/voting_ensemble.py` | `Zale Ang` |
+| `src/evaluate.py` | `Marcus Lim` |
+| `src/feature_importance.py` | `Zale Ang` |
+| `src/leakage_check.py` | `Zale Ang` |
+| `src/main.py` | `Marcus Lim` |
+| `eda.ipynb` | `Zale Ang` |
 
 Use of generative AI is disclosed in each member's individual GenAI Use Declaration.
 

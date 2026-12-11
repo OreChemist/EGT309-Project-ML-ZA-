@@ -52,6 +52,7 @@ A company collects sensor readings from 50 machines. The goal is to predict `mai
 | `src/feature_importance.py` | `<FILL IN>` |
 | `src/leakage_check.py` | `<FILL IN>` |
 | `src/main.py` | `<FILL IN>` |
+| `src/ensemble.py` | `<FILL IN>` |
 
 Use of generative AI is disclosed in each member's individual GenAI Use Declaration.
 

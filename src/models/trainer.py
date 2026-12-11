@@ -5,16 +5,19 @@ logistic regression only) rescale, then the model. Because the imputer sits INSI
 cross-validation and fitting learn the median from the training rows only. That is what stops
 information from the test rows leaking in.
 
-To add a fourth model: create a new file like random_forest.py, add its class to MODEL_CLASSES
-below, and add a grid for it under `models:` in config.yaml.
+To add another single model: create a new file like random_forest.py, add its class to
+MODEL_CLASSES below, and add a grid for it under `models:` in config.yaml.
 """
 
 from .gradient_boosting import GradientBoostingModel
 from .logistic_regression import LogisticRegressionModel
 from .random_forest import RandomForestModel
+from .voting_ensemble import VotingEnsembleModel
 
 # The order here is the order the models are trained and reported.
 MODEL_CLASSES = [LogisticRegressionModel, RandomForestModel, GradientBoostingModel]
+# The combined model is trained last, because it is built from the three tuned models above.
+ENSEMBLE_CLASS = VotingEnsembleModel
 
 
 class ModelTrainer:
@@ -23,11 +26,18 @@ class ModelTrainer:
     def __init__(self, config):
         """Create one object per model, each reading its own search grid from the config."""
         self.models = [model_class(config) for model_class in MODEL_CLASSES]
+        self.ensemble = ENSEMBLE_CLASS(config)               # the combined model (trained last)
 
     def build_models(self):
         """Return {name: Pipeline} for every model."""
-        return {model.name: model.build() for model in self.models}
+        built = {model.name: model.build() for model in self.models}
+        return built                                        # the ensemble is built later in train_all()
 
     def train_all(self, X_train, y_train):
         """Tune every model. Returns {name: (fitted pipeline, best settings, CV score)}."""
-        return {model.name: model.tune(X_train, y_train) for model in self.models}
+        trained = {model.name: model.tune(X_train, y_train) for model in self.models}
+
+        # Combine the three tuned models into one voting model and tune its weights
+        self.ensemble.set_members(trained)
+        trained[self.ensemble.name] = self.ensemble.tune(X_train, y_train)
+        return trained

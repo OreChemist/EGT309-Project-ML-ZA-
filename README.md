@@ -14,7 +14,7 @@
 A company collects sensor readings from 50 machines. The goal is to predict `maintenance_required` (0 = no, 1 = yes) so that maintenance can be scheduled before a machine fails. The project has two parts:
 
 - **Task 1, EDA:** `eda.ipynb` explores the data and explains what drives the target.
-- **Task 2, ML pipeline:** `.py` files that ingest the data from SQLite, clean it, engineer features, train and tune three models, evaluate them and save the best one. The pipeline is configured through `config.yaml` and runs in Docker.
+- **Task 2, ML pipeline:** `.py` files that ingest the data from SQLite, clean it, engineer features, train and tune four models (three single models and one combined voting model), evaluate them and save the best one. The pipeline is configured through `config.yaml` and runs in Docker.
 
 ## 2. Project structure
 
@@ -33,7 +33,14 @@ A company collects sensor readings from 50 machines. The goal is to predict `mai
 ├── src/
 │   ├── data_loader.py         class DataLoader        CSV -> SQLite -> DataFrame (SQL query)
 │   ├── preprocessing.py       class Preprocessor      cleaning, feature engineering, train/test split
-│   ├── models.py              class ModelTrainer      builds 3 models, tunes them with cross-validation
+│   ├── models/                class ModelTrainer      one file per model, tuned with cross-validation
+│   │   ├── __init__.py            exports ModelTrainer (main.py imports it from here)
+│   │   ├── base.py                class BaseModel         shared settings and cross-validated grid search
+│   │   ├── logistic_regression.py class LogisticRegressionModel
+│   │   ├── random_forest.py       class RandomForestModel
+│   │   ├── gradient_boosting.py   class GradientBoostingModel
+│   │   ├── voting_ensemble.py     class VotingEnsembleModel   the combined model (averages the three above)
+│   │   └── trainer.py             class ModelTrainer      trains the three models, then the combined one
 │   ├── evaluate.py            class Evaluator         precision, recall, F1, PR-AUC, ROC-AUC
 │   ├── feature_importance.py  class FeatureImportance permutation importance (CSV + charts)
 │   ├── leakage_check.py       class LeakageCheck      proves why derived columns are excluded
@@ -47,18 +54,22 @@ A company collects sensor readings from 50 machines. The goal is to predict `mai
 |---|---|
 | `src/data_loader.py` | `<FILL IN>` |
 | `src/preprocessing.py` | `<FILL IN>` |
-| `src/models.py` | `<FILL IN>` |
+| `src/models/__init__.py` and `src/models/trainer.py` | `<FILL IN>` |
+| `src/models/base.py` | `<FILL IN>` |
+| `src/models/logistic_regression.py` | `<FILL IN>` |
+| `src/models/random_forest.py` | `<FILL IN>` |
+| `src/models/gradient_boosting.py` | `<FILL IN>` |
+| `src/models/voting_ensemble.py` | `<FILL IN>` |
 | `src/evaluate.py` | `<FILL IN>` |
 | `src/feature_importance.py` | `<FILL IN>` |
 | `src/leakage_check.py` | `<FILL IN>` |
 | `src/main.py` | `<FILL IN>` |
-| `src/ensemble.py` | `<FILL IN>` |
 
 Use of generative AI is disclosed in each member's individual GenAI Use Declaration.
 
 ## 4. How to run the pipeline
 
-The pipeline reads `data/proj_machine_readings.csv`, imports it into SQLite, trains and evaluates the models, and writes its outputs to `saved_model/`. A full run takes about 2 to 3 minutes. Run every command from the project's main folder.
+The pipeline reads `data/proj_machine_readings.csv`, imports it into SQLite, trains and evaluates the models, and writes its outputs to `saved_model/`. A full run takes about 5 minutes. Run every command from the project's main folder.
 
 ### 4.1 With Docker (deployment image, recommended)
 
@@ -157,7 +168,7 @@ The full analysis, with charts and the reasoning behind each step, is in `eda.ip
 1. **Ingest** (`DataLoader`): import the CSV into SQLite, then fetch the table back with a SQL query.
 2. **Clean and engineer** (`Preprocessor.add_features`).
 3. **Split** (`Preprocessor.split`): 80% train, 20% test, stratified so both keep the 19.7% positive share, fixed seed.
-4. **Train and tune** (`ModelTrainer`): three models, each tuned by cross-validated grid search on the training rows.
+4. **Train and tune** (`ModelTrainer`): three single models, each tuned by cross-validated grid search on the training rows, then a combined voting model built from those three.
 5. **Evaluate** (`Evaluator`): scores on the test rows, which are used only here.
 6. **Explain** (`FeatureImportance`): permutation importance.
 7. **Save**: the best sensors-only model goes to `saved_model/best_model.joblib` together with the list of inputs it expects.
@@ -169,15 +180,16 @@ Two experiments run, so both numbers can be reported:
 
 ## 9. Choice of models and tuning
 
-Three models with different strengths are trained:
+Four models are trained: three single models with different strengths, and one combined model.
 
 - **Logistic regression** is a simple, explainable baseline. It shows what a straight-line rule can do once the threshold features are provided.
 - **Random forest** is many decision trees voting. Trees handle the sharp thresholds (90 °C, 80 mm/s) found in the EDA, and they need little tuning.
 - **Gradient boosting** (`HistGradientBoostingClassifier`) builds trees one after another, each correcting the previous one. It is strong on tabular data and fast on 100,000 rows.
+- **Voting ensemble** (the combined model) averages the predicted probabilities of the three models above (soft voting). It is built from the best settings already found for each of them, so it is trained last, and the only thing it tunes is how much weight each member gets. Combining models helps when they make different mistakes, so it is included to test whether that happens here.
 
 Because only 19.7% of rows are positive, every model uses `class_weight="balanced"`, so the rare class counts more during training.
 
-**Tuning:** `GridSearchCV` tries every combination in the grids in `config.yaml` (3, 4 and 8 combinations for the three models) with 3-fold stratified cross-validation, scored by PR-AUC. Grid search is suitable because the grids are small, and stratified folds keep the class balance in every fold. The best model is selected by its cross-validation score on the training rows, not by the test score, so the test set stays untouched until the final report.
+**Tuning:** `GridSearchCV` tries every combination in the grids in `config.yaml` (3, 4 and 8 combinations for the three single models, and 3 weight options for the voting ensemble) with 3-fold stratified cross-validation, scored by PR-AUC. Grid search is suitable because the grids are small, and stratified folds keep the class balance in every fold. The best model is selected by its cross-validation score on the training rows, not by the test score, so the test set stays untouched until the final report.
 
 | Experiment | Model | Best settings found | CV PR-AUC (training rows) |
 |---|---|---|---|
@@ -187,6 +199,10 @@ Because only 19.7% of rows are positive, every model uses `class_weight="balance
 | with_remaining_life | Logistic regression | `C=0.1` | 0.6810 |
 | with_remaining_life | Random forest | `max_depth=10`, `min_samples_leaf=20`, `n_estimators=200` | 0.6999 |
 | with_remaining_life | Gradient boosting | `learning_rate=0.05`, `max_depth=5`, `max_iter=200` | 0.6995 |
+| sensors_only | Voting ensemble | `weights=[1, 2, 2]` (logistic, forest, boosting) | 0.6138 |
+| with_remaining_life | Voting ensemble | `weights=[1, 1, 1]` | 0.7008 |
+
+The voting ensemble's members use the settings in the rows above, which were chosen on the same cross-validation folds, so its CV score is slightly optimistic. The test-set results below are not affected.
 
 ## 10. Choice of metrics
 
@@ -210,6 +226,7 @@ Scores on the 20,000 test rows the models never saw (threshold 0.5):
 | Logistic regression | 1.000 | 0.407 | 0.579 | 0.615 | 0.724 |
 | Random forest | 0.943 | 0.412 | 0.574 | 0.618 | 0.729 |
 | Gradient boosting | 0.988 | 0.408 | 0.578 | 0.614 | 0.725 |
+| Voting ensemble | 0.988 | 0.408 | 0.578 | 0.617 | 0.727 |
 
 **With `predicted_remaining_life`**
 
@@ -218,10 +235,12 @@ Scores on the 20,000 test rows the models never saw (threshold 0.5):
 | Logistic regression | 0.768 | 0.487 | 0.596 | 0.684 | 0.771 |
 | Random forest | 0.934 | 0.553 | 0.695 | 0.702 | 0.773 |
 | Gradient boosting | 0.934 | 0.553 | 0.694 | 0.703 | 0.777 |
+| Voting ensemble | 0.938 | 0.553 | 0.696 | 0.702 | 0.774 |
 
-- With sensors only, precision is very high but recall is about 0.41 for all three models. The three models score almost the same (PR-AUC differences under 0.01 on a single split are not meaningful), because there is nothing more in the sensors to learn (see section 12).
+- With sensors only, precision is very high but recall is about 0.41 for all four models. The models score almost the same (PR-AUC differences under 0.01 on a single split are not meaningful), because there is nothing more in the sensors to learn (see section 12).
+- The voting ensemble does not beat the best single model (PR-AUC 0.617 against 0.618 sensors-only and 0.702 against 0.703 with remaining life). Combining models only helps when they make different mistakes, and here all of them miss the same events, the failures and low-remaining-life cases that the sensors cannot show.
 - Adding `predicted_remaining_life` raises recall to about 0.55 for the random forest and gradient boosting. That column comes from another system and may partly encode the answer, so the sensors-only model is the main result.
-- The best sensors-only model, saved to `saved_model/best_model.joblib`, is chosen by cross-validation score. All numbers are in `saved_model/results.json`.
+- The best sensors-only model, saved to `saved_model/best_model.joblib`, is chosen by cross-validation score. It is the random forest (CV PR-AUC 0.6139, against 0.6138 for the voting ensemble). With remaining life, the voting ensemble has the highest cross-validation score (0.7008), but only the first experiment's model is saved. All numbers are in `saved_model/results.json`.
 
 ## 12. Why recall stops at about 41% with sensors only
 
@@ -250,13 +269,14 @@ docker run --rm -v "${PWD}/saved_model:/app/saved_model" egt309-pipeline python 
 
 ## 14. Key features (permutation importance)
 
-For each input, we shuffle its values in the test set and measure how much PR-AUC drops. A bigger drop means the model depends on that input more. The method works the same way for all three models, so results are comparable. Results are in `saved_model/feature_importance.csv` and the `feature_importance_*.png` charts.
+For each input, we shuffle its values in the test set and measure how much PR-AUC drops. A bigger drop means the model depends on that input more. The method works the same way for all four models, so results are comparable. Results are in `saved_model/feature_importance.csv` and the `feature_importance_*.png` charts.
 
 **Sensors only (main experiment)**
 
 - **Temperature is the strongest signal.** `temp_over_90` is the top feature for logistic regression (0.40) and gradient boosting (0.34). The random forest splits the importance between `temperature` (0.11) and `temp_over_90` (0.07), because the two carry nearly the same information.
 - **Vibration is the second signal.** `vib_abs_over_80` matters for logistic regression (0.10) and gradient boosting (0.05), which supports the 80 mm/s threshold found in the EDA. The random forest uses `vibration_abs` (0.026) instead of the flag (0.004).
 - **`temp_missing` has a small effect** (0.021 for logistic regression, 0.017 for gradient boosting, 0.014 for the random forest).
+- **The voting ensemble** shows the same order but smaller drops, because it averages three models and shuffling one input only disturbs part of the average: `temp_over_90` 0.160, `vib_abs_over_80` 0.027, `temp_missing` 0.016, `temperature` 0.007 and `vibration_abs` 0.002.
 - The standard deviations over repeated shuffles are small (no larger than about 0.003), so the rankings are stable.
 
 **With `predicted_remaining_life`**
@@ -286,4 +306,5 @@ print(bundle["model"].predict(reading))                  # 1 = needs maintenance
 
 - With sensors only, about 59% of maintenance events cannot be detected, because failures and low remaining life are not visible in the five sensors. Better data (for example maintenance logs or earlier warning signals) is needed to go further.
 - Scores come from a single stratified train/test split.
+- The voting ensemble gives no gain over the best single model, because the limit is in the data and not in the model choice.
 - The 0.5 decision threshold is a default; a different threshold trades precision for recall and can be set in `config.yaml`.

@@ -75,6 +75,11 @@ models:
     learning_rate: [0.05, 0.1]               # size of each correction step
     max_iter: [100, 200]                     # number of boosting rounds
     max_depth: [3, 5]                        # depth of each tree
+  voting_ensemble:                           # combined model: averages the three models above
+    weights:                                 # how much say each member gets: [logistic, forest, boosting]
+      - [1, 1, 1]                            # equal say
+      - [1, 2, 2]                            # trust the tree models more
+      - [1, 1, 2]                            # trust boosting most
 
 # ---------------------------------------------------------------- leakage check (supporting experiment)
 leakage_check:

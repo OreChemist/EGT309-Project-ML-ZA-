@@ -4,10 +4,8 @@ Handles sharp thresholds such as 90 C and 80 mm/s, so no rescaling is needed.
 """
 
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.impute import SimpleImputer
-from sklearn.pipeline import Pipeline
 
-from .base import BaseModel
+from .base import BaseModel, make_pipeline
 
 
 class RandomForestModel(BaseModel):
@@ -16,9 +14,10 @@ class RandomForestModel(BaseModel):
     name = "random_forest"
 
     def build(self):
-        """Return the unfitted pipeline. class_weight='balanced' makes the rare maintenance class count more."""
-        return Pipeline([
-            ("impute", SimpleImputer(strategy="median")),
-            ("model", RandomForestClassifier(class_weight="balanced", n_jobs=-1,
-                                             random_state=self.seed)),
-        ])
+        """Return the unfitted pipeline: impute -> random forest.
+
+        class_weight='balanced' makes the rare maintenance class count more.
+        """
+        classifier = RandomForestClassifier(class_weight="balanced", n_jobs=-1,
+                                            random_state=self.seed)
+        return make_pipeline(classifier)                    # trees need no scaling

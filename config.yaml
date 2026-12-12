@@ -28,6 +28,8 @@ features:
     - temp_missing                           # 1 if temperature was missing
     - temp_over_90                           # 1 if temperature is above temp_threshold
     - vib_abs_over_80                        # 1 if vibration size is above vibration_threshold
+  # Extra input added only in the second experiment (a prediction made by another system).
+  remaining_life_column: predicted_remaining_life
   # Derived columns that would leak the answer. They are NEVER used as inputs.
   leaky_columns:
     - machine_status

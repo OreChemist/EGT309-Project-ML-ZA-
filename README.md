@@ -1,6 +1,6 @@
 # EGT309 Project: Predicting Machine Maintenance
 
-**Group name:** `<FILL IN: group name>`
+**Group name:** `<Team MingHao>`
 
 **Group members:**
 

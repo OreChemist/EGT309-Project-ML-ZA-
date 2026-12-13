@@ -15,17 +15,17 @@ from sklearn.pipeline import Pipeline                       # runs the steps in 
 from sklearn.preprocessing import StandardScaler            # rescales numbers to a similar size
 
 
-def make_pipeline(classifier, scale=False):
+def make_pipeline(classifier, scale=False, impute_strategy="median"):
     """Build the standard pipeline used by every model, so this recipe is written only once.
 
-    Takes: an unfitted sklearn classifier, and scale=True if the model needs rescaled inputs
-    (linear models do; tree models do not).
-    Returns: an UNFITTED Pipeline: median imputer -> (optional scaler) -> classifier.
+    Takes: an unfitted sklearn classifier; scale=True if the model needs rescaled inputs
+    (linear models do; tree models do not); and the imputation strategy ("median", "mean", ...).
+    Returns: an UNFITTED Pipeline: imputer -> (optional scaler) -> classifier.
     The classifier step is always named 'model', because tune() reaches its settings through
-    the 'model__' prefix. The imputer sits inside the pipeline so the median is learned from
+    the 'model__' prefix. The imputer sits inside the pipeline so its value is learned from
     training rows only (no test-set leakage).
     """
-    steps = [("impute", SimpleImputer(strategy="median"))]   # blank temperature -> training median
+    steps = [("impute", SimpleImputer(strategy=impute_strategy))]   # blank temperature -> filled
     if scale:
         steps.append(("scale", StandardScaler()))
     steps.append(("model", classifier))
@@ -44,6 +44,12 @@ class BaseModel(ABC):
         self.scoring = config["tuning"]["scoring"]      # metric used to pick the best settings
         self.n_jobs = config["tuning"]["n_jobs"]        # CPU cores to use (-1 = all)
         self.grid = config["models"][self.name]         # {setting: [values]}, this model only
+
+        # How blanks are filled: the config default, unless this model has its own override.
+        # .get() keeps older config files working (they fall back to the median).
+        imputation = config.get("imputation") or {}
+        overrides = imputation.get("per_model") or {}      # an empty YAML block reads as None
+        self.impute_strategy = overrides.get(self.name, imputation.get("default", "median"))
 
     @abstractmethod
     def build(self):

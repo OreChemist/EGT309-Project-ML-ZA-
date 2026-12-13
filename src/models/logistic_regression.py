@@ -21,4 +21,5 @@ class LogisticRegressionModel(BaseModel):
         """
         classifier = LogisticRegression(class_weight="balanced", max_iter=1000,
                                         random_state=self.seed)
-        return make_pipeline(classifier, scale=True)        # linear models need scaled inputs
+        return make_pipeline(classifier, scale=True,        # linear models need scaled inputs
+                             impute_strategy=self.impute_strategy)

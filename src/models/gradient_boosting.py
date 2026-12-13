@@ -22,4 +22,5 @@ class GradientBoostingModel(BaseModel):
         """
         classifier = HistGradientBoostingClassifier(class_weight="balanced",
                                                     random_state=self.seed)
-        return make_pipeline(classifier)                    # trees need no scaling
+        return make_pipeline(classifier,                    # trees need no scaling
+                             impute_strategy=self.impute_strategy)

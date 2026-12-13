@@ -20,4 +20,5 @@ class RandomForestModel(BaseModel):
         """
         classifier = RandomForestClassifier(class_weight="balanced", n_jobs=-1,
                                             random_state=self.seed)
-        return make_pipeline(classifier)                    # trees need no scaling
+        return make_pipeline(classifier,                    # trees need no scaling
+                             impute_strategy=self.impute_strategy)

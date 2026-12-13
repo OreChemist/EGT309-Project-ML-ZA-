@@ -7,9 +7,9 @@ model (including any added later) is scored the same way.
 
 import matplotlib
 matplotlib.use("Agg")                   # no screen inside Docker, so draw straight to a file
-import matplotlib.pyplot as plt
-import pandas as pd
-from sklearn.inspection import permutation_importance
+import matplotlib.pyplot as plt     # noqa: E402  (must come after matplotlib.use)
+import pandas as pd                 # noqa: E402
+from sklearn.inspection import permutation_importance   # noqa: E402
 
 
 class FeatureImportance:
@@ -18,16 +18,22 @@ class FeatureImportance:
     def __init__(self, imp_cfg, seed):
         """imp_cfg: the 'importance' block of config.yaml. seed: random seed for the shuffles."""
         self.scoring = imp_cfg["scoring"]           # same metric the models were tuned on
+        # Friendly name for the chart axis: sklearn calls PR-AUC "average_precision"
+        self.metric_label = "PR-AUC" if self.scoring == "average_precision" else self.scoring
         self.n_repeats = imp_cfg["n_repeats"]       # shuffle several times and average
         self.n_jobs = imp_cfg["n_jobs"]             # CPU cores to use
+        self.top_n = imp_cfg.get("top_n", 3)                        # features printed per model
+        self.width = imp_cfg.get("plot_width_per_model", 5)         # chart size and sharpness;
+        self.height = imp_cfg.get("plot_height", 4)                 # .get() keeps older config
+        self.dpi = imp_cfg.get("plot_dpi", 150)                     # files working
         self.seed = seed
 
     def compute(self, model, X_test, y_test):
         """Measure how much each input matters to one model.
 
         Takes: a fitted pipeline plus the test inputs and answers.
-        Returns: a DataFrame with columns feature, importance (mean PR-AUC drop when that input is
-        shuffled) and std, sorted from most to least important.
+        Returns: a DataFrame with columns feature, importance (mean score drop when that input
+        is shuffled) and std, sorted from most to least important.
         """
         result = permutation_importance(
             model, X_test, y_test,
@@ -47,14 +53,15 @@ class FeatureImportance:
         Takes: the importance table (with a 'model' column) and the file path. Returns: nothing.
         """
         models = table["model"].unique()
-        fig, axes = plt.subplots(1, len(models), figsize=(5 * len(models), 4), squeeze=False)
+        fig, axes = plt.subplots(1, len(models), squeeze=False,
+                                 figsize=(self.width * len(models), self.height))
         for ax, name in zip(axes[0], models):
             part = table[table["model"] == name].sort_values("importance")
             ax.barh(part["feature"], part["importance"], xerr=part["std"])
             ax.set_title(name)
-            ax.set_xlabel("PR-AUC drop when shuffled")
+            ax.set_xlabel(f"{self.metric_label} drop when shuffled")
         fig.tight_layout()
-        fig.savefig(path, dpi=150)
+        fig.savefig(path, dpi=self.dpi)
         plt.close(fig)
 
     def save(self, all_importance, out_dir):
@@ -67,4 +74,5 @@ class FeatureImportance:
         for experiment, part in all_importance.groupby("experiment"):
             self.plot(part, out_dir / f"feature_importance_{experiment}.png")
         print("\n=== Top features (permutation importance) ===")
-        print(all_importance.groupby(["experiment", "model"]).head(3).round(4).to_string(index=False))
+        top = all_importance.groupby(["experiment", "model"]).head(self.top_n)
+        print(top.round(4).to_string(index=False))

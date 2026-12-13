@@ -1,9 +1,9 @@
 """trainer.py - station 4: runs every model file in turn.
 
-Each model is wrapped in a sklearn Pipeline: first fill blanks with the median, then (for
-logistic regression only) rescale, then the model. Because the imputer sits INSIDE the pipeline,
-cross-validation and fitting learn the median from the training rows only. That is what stops
-information from the test rows leaking in.
+Each model is wrapped in a sklearn Pipeline (built by make_pipeline() in base.py): first fill
+blanks (the median by default), then (for logistic regression only) rescale, then the model.
+Because the imputer sits INSIDE the pipeline, cross-validation and fitting learn the fill value
+from the training rows only. That is what stops information from the test rows leaking in.
 
 To add another single model: create a new file like random_forest.py, add its class to
 MODEL_CLASSES below, and add a grid for it under `models:` in config.yaml.
@@ -21,23 +21,18 @@ ENSEMBLE_CLASS = VotingEnsembleModel
 
 
 class ModelTrainer:
-    """Builds the candidate models and tunes each one with cross-validated grid search."""
+    """Tunes every model with cross-validated grid search, then tunes the combined model."""
 
     def __init__(self, config):
         """Create one object per model, each reading its own search grid from the config."""
         self.models = [model_class(config) for model_class in MODEL_CLASSES]
-        self.ensemble = ENSEMBLE_CLASS(config)               # the combined model (trained last)
-
-    def build_models(self):
-        """Return {name: unfitted Pipeline} for the three single models (the ensemble is built later)."""
-        built = {model.name: model.build() for model in self.models}
-        return built                                        # the ensemble is built later in train_all()
+        self.ensemble = ENSEMBLE_CLASS(config)          # the combined model (trained last)
 
     def train_all(self, X_train, y_train):
         """Tune the three single models, then build and tune the combined model from them.
 
         Takes: the TRAINING inputs and answers only.
-        Returns: {name: (fitted pipeline, best settings, CV PR-AUC)} with 4 entries, in this order:
+        Returns: {name: (fitted pipeline, best settings, CV PR-AUC)} with 4 entries, in order:
         logistic_regression, random_forest, gradient_boosting, voting_ensemble.
         """
         trained = {model.name: model.tune(X_train, y_train) for model in self.models}

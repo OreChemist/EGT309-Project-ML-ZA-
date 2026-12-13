@@ -37,14 +37,6 @@ features:
     - anomaly_flag
     - downtime_risk
 
-# ---------------------------------------------------------------- imputation
-# How blank values (temperature is ~14% missing) are filled. The value is always learned from
-# the training rows only. Allowed: median, mean, most_frequent.
-imputation:
-  default: median                            # used by every model unless overridden below
-  per_model:                                 # optional: try another strategy for ONE model
-    # random_forest: mean                    # example: remove the '#' to test the mean for this model
-
 # ---------------------------------------------------------------- experiments
 # Each experiment trains and compares all models. The first one is the main result
 # and its best model is the one saved to saved_model/.
@@ -71,6 +63,10 @@ importance:
   scoring: average_precision                 # metric that drops when a column is shuffled
   n_repeats: 10                              # shuffles per column (more = steadier numbers)
   n_jobs: -1
+  top_n: 3                                   # how many top features to print per model
+  plot_width_per_model: 5                    # chart width (inches) for each model's panel
+  plot_height: 4                             # chart height (inches)
+  plot_dpi: 150                              # picture sharpness of the saved PNG
 
 # ---------------------------------------------------------------- models
 # Each model has a grid of settings to try; the best combination is kept.
